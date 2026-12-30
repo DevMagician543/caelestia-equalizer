@@ -267,15 +267,35 @@ Item {
                                                     opacity: (1 - bandColumn.pulse) * presetLightning.fade * 0.56
                                                 }
                                                 Rectangle {
+                                                    id: streak
                                                     readonly property real progress: 1 - (1 - bandColumn.pulse) ** 4
+                                                    readonly property real streakLength: 46
+                                                    readonly property real startY: progress * (parent.height + streakLength) - streakLength
+                                                    readonly property real centerY: startY + streakLength / 2
+                                                    readonly property real peakY: Math.max(y, Math.min(y + height, centerY))
+
+                                                    function intensityAt(position: real): real {
+                                                        return Math.max(0, 1 - Math.abs(position - centerY) / (streakLength / 2));
+                                                    }
+
                                                     width: parent.width
-                                                    height: 46
-                                                    y: progress * (parent.height + height) - height
+                                                    y: Math.max(0, startY)
+                                                    height: Math.max(0, Math.min(parent.height, startY + streakLength) - y)
+                                                    radius: width / 2
                                                     opacity: Math.min(1, 2 * Math.sin(progress * Math.PI)) * presetLightning.fade
                                                     gradient: Gradient {
-                                                        GradientStop { position: 0; color: Qt.alpha(presetLightning.accent, 0) }
-                                                        GradientStop { position: 0.5; color: presetLightning.core }
-                                                        GradientStop { position: 1; color: Qt.alpha(presetLightning.accent, 0) }
+                                                        GradientStop {
+                                                            position: 0
+                                                            color: Qt.alpha(presetLightning.core, presetLightning.core.a * streak.intensityAt(streak.y))
+                                                        }
+                                                        GradientStop {
+                                                            position: Math.max(0, Math.min(1, (streak.peakY - streak.y) / Math.max(0.001, streak.height)))
+                                                            color: Qt.alpha(presetLightning.core, presetLightning.core.a * streak.intensityAt(streak.peakY))
+                                                        }
+                                                        GradientStop {
+                                                            position: 1
+                                                            color: Qt.alpha(presetLightning.core, presetLightning.core.a * streak.intensityAt(streak.y + streak.height))
+                                                        }
                                                     }
                                                 }
                                             }
